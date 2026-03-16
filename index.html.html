@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Permeability Lab Challenge</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1923;--bg2:#162030;--sf:#1c2b3d;--sf2:#243548;
+  --bd:rgba(255,255,255,.06);--accent:#ff6154;--teal:#3dd6c8;--teal2:#28b5a8;
+  --gold:#ffcf4a;--text:#e8eff8;--dim:#7a8fa8;--radius:14px;
+  --gravel1:#8d7b6a;--gravel2:#a69280;
+  --sand1:#c4a84e;--sand2:#ddc56a;
+  --silt1:#6a9a7a;--silt2:#88b898;
+  --clay1:#b06848;--clay2:#cc8868;
+  --water:#4a9edd;--water2:#2a7ebd;
+}
+html{height:100%}
+body{min-height:100%;font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);-webkit-tap-highlight-color:transparent;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:linear-gradient(rgba(61,214,200,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(61,214,200,.03) 1px,transparent 1px);background-size:40px 40px}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 70% 50% at 10% 90%,rgba(61,214,200,.06),transparent 60%),radial-gradient(ellipse 50% 50% at 90% 10%,rgba(255,97,84,.05),transparent 60%)}
+
+.app{position:relative;z-index:1;max-width:500px;margin:0 auto;padding:10px 14px 32px;display:flex;flex-direction:column;min-height:100dvh}
+
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;padding:6px 0 8px;flex-shrink:0}
+.logo{font-weight:900;font-size:1.05rem;display:flex;align-items:center;gap:6px}
+.logo .gradient{background:linear-gradient(135deg,var(--teal),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hud{display:flex;gap:12px}
+.hud-item{display:flex;align-items:center;gap:4px;font-family:'JetBrains Mono',monospace;font-size:.78rem}
+.hud-item .hi-val{color:var(--gold);font-weight:600}
+
+/* Splash */
+.splash{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;padding:20px}
+.splash h2{font-size:1.7rem;font-weight:900;background:linear-gradient(135deg,var(--teal),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.splash p{color:var(--dim);font-size:.92rem;line-height:1.55;max-width:340px}
+.btn-start{margin-top:8px;background:linear-gradient(135deg,var(--teal),var(--teal2));color:#0a2420;border:none;border-radius:14px;padding:15px 52px;font-family:'Nunito',sans-serif;font-size:1.05rem;font-weight:800;cursor:pointer;box-shadow:0 4px 20px rgba(61,214,200,.25);transition:transform .12s}
+.btn-start:active{transform:scale(.96)}
+
+/* Generic card */
+.card{background:var(--sf);border-radius:var(--radius);padding:12px 14px;border:1px solid var(--bd)}
+.card-title{font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);font-weight:700;margin-bottom:8px}
+
+/* Steps bar */
+.steps-bar{display:flex;gap:5px;padding:6px 0}
+.step-pill{height:5px;border-radius:5px;flex:1;background:var(--sf2);transition:background .3s}
+.step-pill.done{background:var(--teal)}
+.step-pill.current{background:var(--gold)}
+.step-label{font-size:.62rem;color:var(--dim);text-align:center;margin-top:2px;font-weight:600}
+
+/* Level chip */
+.level-chip{display:flex;align-items:center;gap:8px;background:var(--sf);border-radius:10px;padding:7px 14px;font-size:.8rem;margin-bottom:8px}
+.level-chip .lc-label{color:var(--dim);font-weight:600;font-size:.72rem;margin-right:4px}
+.lvl-btns{display:flex;gap:5px;margin-left:auto}
+.lvl-btn{border:1.5px solid var(--bd);background:var(--bg2);border-radius:8px;padding:5px 12px;font-family:'Nunito',sans-serif;font-size:.72rem;font-weight:700;color:var(--dim);cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.lvl-btn:active{transform:scale(.95)}
+.lvl-btn.sel{border-color:var(--teal);background:rgba(61,214,200,.1);color:var(--teal)}
+
+/* Game phases */
+.phase{display:none}.phase.active{display:block}
+
+/* Soil picker */
+.section-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);font-weight:700;margin-bottom:8px}
+.layer-pick{background:var(--sf);border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;border:1px solid var(--bd);animation:fadeUp .3s ease-out backwards}
+.layer-pick:nth-child(2){animation-delay:.05s}
+.layer-pick:nth-child(3){animation-delay:.1s}
+.layer-pick:nth-child(4){animation-delay:.15s}
+.lp-head{font-size:.78rem;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.lp-num{background:var(--bg2);border-radius:6px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--teal)}
+
+.st-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:4px}
+.st-btn{border:2px solid var(--bd);background:var(--bg2);border-radius:10px;padding:8px 4px;text-align:center;cursor:pointer;transition:all .15s;font-family:'Nunito',sans-serif;-webkit-tap-highlight-color:transparent}
+.st-btn .st-icon{font-size:1.1rem;display:block;margin-bottom:1px}
+.st-btn .st-name{font-size:.66rem;font-weight:700;display:block}
+.st-btn:active{transform:scale(.95)}
+.st-btn.sel{border-color:var(--teal);background:rgba(61,214,200,.08)}
+
+.grad-row{display:none;gap:5px;margin-top:6px}.grad-row.vis{display:flex}
+.g-btn{flex:1;border:1.5px solid var(--bd);background:var(--bg);border-radius:8px;padding:8px 6px;text-align:center;cursor:pointer;transition:all .15s;font-family:'Nunito',sans-serif}
+.g-btn .g-name{font-size:.72rem;font-weight:800;display:block}
+.g-btn .g-full{font-size:.58rem;font-weight:600;display:block;color:var(--text);opacity:.7;margin-top:1px}
+.g-btn .g-range{font-family:'JetBrains Mono',monospace;font-size:.52rem;color:var(--dim);display:block;margin-top:2px}
+.g-btn:active{transform:scale(.95)}
+.g-btn.sel{border-color:var(--teal);background:rgba(61,214,200,.06)}
+
+.thick-row{display:none;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;background:var(--bg2);border-radius:8px}
+.thick-row.vis{display:flex}
+.thick-row label{font-size:.7rem;font-weight:700;color:var(--dim);white-space:nowrap}
+.thick-row input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:6px;border-radius:4px;background:var(--sf2);outline:none}
+.thick-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--teal);border:2px solid var(--bg);cursor:pointer}
+.thick-row .thick-val{font-family:'JetBrains Mono',monospace;font-size:.82rem;font-weight:600;color:var(--teal);min-width:52px;text-align:right}
+
+.confirm-wrap{margin-top:6px}
+.btn-confirm{width:100%;background:linear-gradient(135deg,var(--teal),var(--teal2));color:#0a2420;border:none;border-radius:12px;padding:14px;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 3px 16px rgba(61,214,200,.2);transition:transform .12s,opacity .2s;opacity:.35;pointer-events:none}
+.btn-confirm.ready{opacity:1;pointer-events:auto}
+.btn-confirm:active{transform:scale(.97)}
+
+/* Gradation legend */
+.grad-legend-item{display:flex;align-items:center;gap:4px;font-size:.65rem;font-family:'JetBrains Mono',monospace;color:var(--dim)}
+.grad-legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+
+/* Dry unit weight summary */
+.yd-summary{margin-top:8px;padding:8px 12px;background:var(--bg2);border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--dim);text-align:center}
+.yd-summary strong{color:var(--gold);font-weight:600}
+
+/* Soil diagram */
+.soil-stack{border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,.06)}
+.soil-layer{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;position:relative}
+.soil-layer .sl-info{display:flex;flex-direction:column;gap:1px;z-index:1}
+.soil-layer .sl-name{font-weight:800;font-size:.8rem;text-shadow:0 1px 3px rgba(0,0,0,.3)}
+.soil-layer .sl-k{font-family:'JetBrains Mono',monospace;font-size:.64rem;opacity:.85;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.soil-layer .sl-h{font-family:'JetBrains Mono',monospace;font-size:.74rem;font-weight:600;background:rgba(0,0,0,.2);border-radius:6px;padding:3px 8px;text-shadow:0 1px 2px rgba(0,0,0,.3);z-index:1}
+.soil-layer.gravel{background:linear-gradient(135deg,var(--gravel1),var(--gravel2));color:#1a1510}
+.soil-layer.sand{background:linear-gradient(135deg,var(--sand1),var(--sand2));color:#2a2510}
+.soil-layer.silt{background:linear-gradient(135deg,var(--silt1),var(--silt2));color:#0f2218}
+.soil-layer.clay{background:linear-gradient(135deg,var(--clay1),var(--clay2));color:#1e0e08}
+.soil-layer::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.12}
+.soil-layer.gravel::after{background:url("data:image/svg+xml,%3Csvg width='24' height='24' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='6' cy='6' r='3.5' fill='%23555'/%3E%3Ccircle cx='18' cy='14' r='3' fill='%23666'/%3E%3Ccircle cx='12' cy='20' r='2.5' fill='%23555'/%3E%3C/svg%3E")}
+.soil-layer.sand::after{background:url("data:image/svg+xml,%3Csvg width='8' height='8' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='4' cy='4' r='.9' fill='%23886'/%3E%3C/svg%3E")}
+.soil-layer.silt::after{background:url("data:image/svg+xml,%3Csvg width='14' height='14' xmlns='http://www.w3.org/2000/svg'%3E%3Cline x1='0' y1='7' x2='14' y2='7' stroke='%23446' stroke-width='.6'/%3E%3C/svg%3E")}
+.soil-layer.clay::after{background:url("data:image/svg+xml,%3Csvg width='18' height='10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 5Q4.5 0 9 5Q13.5 10 18 5' stroke='%23543' stroke-width='.5' fill='none'/%3E%3C/svg%3E")}
+
+/* Test apparatus SVG area */
+.apparatus-wrap{background:var(--sf);border-radius:var(--radius);padding:10px;border:1px solid var(--bd);margin-bottom:8px}
+.apparatus-wrap .card-title{margin-bottom:6px}
+.apparatus-svg{width:100%;display:block}
+
+/* Given data table */
+.data-table{width:100%;border-collapse:collapse;font-size:.76rem;margin-top:6px}
+.data-table th{text-align:left;color:var(--dim);font-weight:600;padding:4px 8px;border-bottom:1px solid var(--bd);font-size:.66rem;text-transform:uppercase;letter-spacing:.05em}
+.data-table td{padding:5px 8px;font-family:'JetBrains Mono',monospace;font-size:.72rem}
+.data-table tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+
+/* Formula reference */
+.formula-ref{background:var(--sf);border-radius:10px;padding:10px 12px;border:1px solid var(--bd);font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--dim);text-align:center;line-height:1.6}
+.formula-ref .fr-name{color:var(--teal);font-weight:600;font-size:.78rem}
+
+/* Input */
+.answer-box{background:var(--sf);border-radius:var(--radius);padding:14px;border:1px solid var(--bd)}
+.input-grp{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+.input-grp label{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);font-weight:700}
+.input-grp input{width:100%;background:var(--bg);border:2px solid var(--bd);border-radius:10px;padding:12px;font-size:1rem;font-family:'JetBrains Mono',monospace;color:var(--text);outline:none;transition:border-color .2s;-webkit-appearance:none}
+.input-grp input::placeholder{color:var(--dim);opacity:.5}
+.input-grp input:focus{border-color:var(--teal)}
+.input-grp input.ok{border-color:var(--teal);background:rgba(61,214,200,.06)}
+.input-grp input.bad{border-color:var(--accent);background:rgba(255,97,84,.06)}
+.hint-text{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--dim);margin-bottom:10px;padding-left:2px}
+
+.btn-row{display:flex;gap:8px}
+.btn{flex:1;border:none;border-radius:10px;padding:14px;font-family:'Nunito',sans-serif;font-size:.95rem;font-weight:800;cursor:pointer;transition:transform .1s;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#0a2420;box-shadow:0 3px 16px rgba(61,214,200,.2)}
+.btn-ghost{background:var(--bg2);color:var(--dim);flex:.45;border:1px solid var(--bd)}
+
+/* Feedback */
+.feedback{margin-top:10px;border-radius:10px;padding:14px;font-size:.83rem;line-height:1.5;display:none}
+.feedback.show{display:block}
+.feedback.fb-ok{background:rgba(61,214,200,.08);border:1px solid rgba(61,214,200,.2)}
+.feedback.fb-no{background:rgba(255,97,84,.06);border:1px solid rgba(255,97,84,.15)}
+.feedback .fb-head{font-weight:800;font-size:.95rem;margin-bottom:4px}
+.feedback.fb-ok .fb-head{color:var(--teal)}
+.feedback.fb-no .fb-head{color:var(--accent)}
+.feedback .solution{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--dim);margin-top:8px;line-height:1.75;white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:10px 12px;overflow-x:auto}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}.pop{animation:pop .35s ease}
+@keyframes waterDrop{0%{transform:translateY(0)}100%{transform:translateY(var(--drop-dist))}}
+
+@media(max-height:680px){.soil-layer{padding:6px 10px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">⛏️ <span class="gradient">Permeability Lab</span></div>
+    <div class="hud">
+      <div class="hud-item">🔥<span class="hi-val" id="streak">0</span></div>
+      <div class="hud-item">⭐<span class="hi-val" id="score">0</span></div>
+    </div>
+  </div>
+
+  <!-- Splash -->
+  <div class="splash" id="splash">
+    <div style="font-size:3.2rem">🏔️</div>
+    <h2>Permeability Lab</h2>
+    <p>Build soil profiles, then run falling-head and constant-head tests to determine k<sub>v</sub> and k<sub>h</sub>.</p>
+    <button class="btn-start" id="btnStart">Start Challenge</button>
+  </div>
+
+  <!-- Game -->
+  <div id="game" style="display:none">
+    <div class="steps-bar" id="stepsBar"></div>
+    <div class="level-chip">
+      <span class="lc-label">Layers:</span>
+      <div class="lvl-btns" id="lvlBtns">
+        <button class="lvl-btn sel" data-n="2">2 layers</button>
+        <button class="lvl-btn" data-n="3">3 layers</button>
+        <button class="lvl-btn" data-n="4">4 layers</button>
+      </div>
+    </div>
+
+    <!-- Phase 0: Pick soils -->
+    <div class="phase" id="phasePick">
+      <div class="section-label">Select soil type, gradation & thickness for each layer</div>
+      <div id="pickers"></div>
+      <!-- Gradation Curve Chart -->
+      <div class="card" id="gradChart" style="display:none;margin-bottom:8px">
+        <div class="card-title">Grain Size Distribution Curves</div>
+        <svg id="svgGrad" class="apparatus-svg" viewBox="0 0 370 260"></svg>
+        <div id="gradLegend" style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px"></div>
+      </div>
+      <div class="confirm-wrap">
+        <button class="btn-confirm" id="btnConfirm">Generate Profile →</button>
+      </div>
+    </div>
+
+    <!-- Phase 1: Falling Head Test for kv -->
+    <div class="phase" id="phaseFH">
+      <!-- profile mini -->
+      <div class="card" style="margin-bottom:8px">
+        <div class="card-title">Soil Profile (vertical flow ⬇️)</div>
+        <div class="soil-stack" id="stackFH"></div>
+      </div>
+      <!-- apparatus -->
+      <div class="apparatus-wrap">
+        <div class="card-title">Falling Head Test Apparatus</div>
+        <svg id="svgFH" class="apparatus-svg" viewBox="0 0 360 300"></svg>
+        <table class="data-table" id="dataFH"></table>
+      </div>
+      <!-- formula -->
+      <div class="formula-ref" style="margin-bottom:8px">
+        <span class="fr-name">k<sub>v</sub></span> = (a·L)/(A·t) · ln(h₁/h₂)
+      </div>
+      <!-- answer -->
+      <div class="answer-box">
+        <div class="input-grp">
+          <label>k<sub>v</sub> (cm/s)</label>
+          <input type="text" inputmode="decimal" id="inKv" placeholder="e.g. 3.5e-4" autocomplete="off">
+        </div>
+        <div class="hint-text">Scientific notation: 2.5e-3 = 2.5×10⁻³</div>
+        <div class="btn-row" id="brFH1">
+          <button class="btn btn-ghost" onclick="skipFH()">Skip</button>
+          <button class="btn btn-primary" onclick="checkFH()">Check k<sub>v</sub></button>
+        </div>
+        <div class="btn-row" id="brFH2" style="display:none">
+          <button class="btn btn-primary" onclick="goToCH()">Next: Constant Head Test →</button>
+        </div>
+        <div class="feedback" id="fbFH"></div>
+      </div>
+    </div>
+
+    <!-- Phase 2: Constant Head Test for kh -->
+    <div class="phase" id="phaseCH">
+      <div class="card" style="margin-bottom:8px">
+        <div class="card-title">Soil Profile (horizontal flow ➡️)</div>
+        <div class="soil-stack" id="stackCH"></div>
+      </div>
+      <div class="apparatus-wrap">
+        <div class="card-title">Constant Head Test Apparatus</div>
+        <svg id="svgCH" class="apparatus-svg" viewBox="0 0 360 280"></svg>
+        <table class="data-table" id="dataCH"></table>
+      </div>
+      <div class="formula-ref" style="margin-bottom:8px">
+        <span class="fr-name">k<sub>h</sub></span> = (Q·L) / (A·Δh·t)
+      </div>
+      <div class="answer-box">
+        <div class="input-grp">
+          <label>k<sub>h</sub> (cm/s)</label>
+          <input type="text" inputmode="decimal" id="inKh" placeholder="e.g. 1.2e-2" autocomplete="off">
+        </div>
+        <div class="hint-text">Scientific notation: 2.5e-3 = 2.5×10⁻³</div>
+        <div class="btn-row" id="brCH1">
+          <button class="btn btn-ghost" onclick="skipCH()">Skip</button>
+          <button class="btn btn-primary" onclick="checkCH()">Check k<sub>h</sub></button>
+        </div>
+        <div class="btn-row" id="brCH2" style="display:none">
+          <button class="btn btn-primary" onclick="nextRound()">Next Problem →</button>
+        </div>
+        <div class="feedback" id="fbCH"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+//  SOIL DATA
+// ══════════════════════════════════════
+const SOILS={
+  gravel:{icon:'⬤',label:'Gravel',gradations:[
+    {name:'Well-graded Gravel',short:'GW',kMin:1e-1,kMax:1e1,d50:18,steep:1.2,Gs:2.65,eMin:0.30,eMax:0.50},
+    {name:'Poorly-graded Gravel',short:'GP',kMin:5e-2,kMax:5e0,d50:12,steep:4.0,Gs:2.65,eMin:0.35,eMax:0.55},
+    {name:'Gravel w/ Fines',short:'GM/GC',kMin:1e-5,kMax:1e-1,d50:3,steep:0.8,Gs:2.67,eMin:0.30,eMax:0.60}
+  ]},
+  sand:{icon:'⚬',label:'Sand',gradations:[
+    {name:'Coarse Sand',short:'SW-C',kMin:1e-2,kMax:1e0,d50:1.5,steep:2.5,Gs:2.65,eMin:0.40,eMax:0.65},
+    {name:'Medium Sand',short:'SW-M',kMin:1e-3,kMax:1e-1,d50:0.5,steep:3.0,Gs:2.66,eMin:0.45,eMax:0.70},
+    {name:'Fine Sand',short:'SP-F',kMin:1e-4,kMax:1e-2,d50:0.15,steep:3.5,Gs:2.66,eMin:0.50,eMax:0.80}
+  ]},
+  silt:{icon:'━',label:'Silt',gradations:[
+    {name:'Sandy Silt',short:'ML-s',kMin:1e-5,kMax:1e-3,d50:0.05,steep:2.0,Gs:2.67,eMin:0.55,eMax:0.90},
+    {name:'Silt',short:'ML',kMin:1e-6,kMax:1e-4,d50:0.02,steep:2.5,Gs:2.68,eMin:0.60,eMax:1.10},
+    {name:'Organic Silt',short:'OL',kMin:1e-7,kMax:1e-5,d50:0.008,steep:2.0,Gs:2.60,eMin:0.80,eMax:1.50}
+  ]},
+  clay:{icon:'〰',label:'Clay',gradations:[
+    {name:'Silty Clay',short:'CL-s',kMin:1e-7,kMax:1e-5,d50:0.003,steep:2.0,Gs:2.68,eMin:0.60,eMax:1.20},
+    {name:'Lean Clay',short:'CL',kMin:1e-8,kMax:1e-6,d50:0.001,steep:2.5,Gs:2.70,eMin:0.70,eMax:1.50},
+    {name:'Fat Clay',short:'CH',kMin:1e-9,kMax:1e-7,d50:0.0003,steep:2.0,Gs:2.72,eMin:0.90,eMax:2.20}
+  ]}
+};
+
+// ══════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════
+let nLayers=2, score=0, streak=0;
+let picks=[]; // {type,gi,H}
+let layers=[]; // generated {name,short,cls,k,H}
+let kvCorrect=0, khCorrect=0, compositeYd=0;
+// test params
+let fhData={}, chData={};
+
+// ══════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════
+const rand=(a,b)=>a+Math.random()*(b-a);
+const logRand=(lo,hi)=>Math.pow(10,rand(Math.log10(lo),Math.log10(hi)));
+const fmt=v=>{if(v===0)return'0';if(Math.abs(v)>=0.01&&Math.abs(v)<100)return v.toPrecision(3);return v.toExponential(2)};
+const fmtN=(v,d=1)=>v.toFixed(d);
+function parseVal(s){
+  s=s.trim().toLowerCase().replace(/×|x/g,'*').replace(/\*\s*10\s*\^\s*/g,'e').replace(/10\s*\*\s*\*\s*/g,'1e').replace(/\*\s*1e/g,'e');
+  const v=parseFloat(s);return isNaN(v)?null:v;
+}
+const isClose=(u,c,tol=0.1)=>{if(c===0)return Math.abs(u)<1e-15;const r=u/c;return r>=(1-tol)&&r<=(1+tol)};
+
+// ══════════════════════════════════════
+//  GRADATION CURVE CHART
+// ══════════════════════════════════════
+
+function pctFiner(d, d50, steep) {
+  // logistic CDF on log10 scale
+  return 100 / (1 + Math.exp(-steep * (Math.log10(d) - Math.log10(d50))));
+}
+
+function drawGradChart() {
+  const chart = document.getElementById('gradChart');
+  const svg = document.getElementById('svgGrad');
+  const legend = document.getElementById('gradLegend');
+
+  // check if any layer has a gradation selected
+  const selected = picks.map((p, i) => {
+    if (p.type && p.gi !== null) {
+      const g = SOILS[p.type].gradations[p.gi];
+      return { idx: i, grad: g, type: p.type, H: p.H };
+    }
+    return null;
+  }).filter(Boolean);
+
+  if (selected.length === 0) { chart.style.display = 'none'; return; }
+  chart.style.display = '';
+
+  // chart dimensions
+  const W = 370, H = 260;
+  const ml = 42, mr = 16, mt = 22, mb = 52;
+  const pw = W - ml - mr, ph = H - mt - mb;
+
+  const xMin = -4, xMax = 2;
+  const toX = v => ml + (Math.log10(v) - xMin) / (xMax - xMin) * pw;
+  const toY = pct => mt + (1 - pct / 100) * ph;
+
+  const bounds = [
+    { size: 0.002, label: 'Clay' },
+    { size: 0.075, label: 'Silt' },
+    { size: 4.75,  label: 'Sand' },
+    { size: 100,   label: 'Gravel' }
+  ];
+
+  let html = '';
+  html += `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="rgba(255,255,255,.02)" rx="2"/>`;
+
+  // y-axis grid & labels
+  for (let p = 0; p <= 100; p += 20) {
+    const y = toY(p);
+    html += `<line x1="${ml}" y1="${y}" x2="${ml + pw}" y2="${y}" stroke="rgba(255,255,255,.06)" stroke-width=".5"/>`;
+    html += `<text x="${ml - 4}" y="${y + 3}" fill="#7a8fa8" font-size="8" font-family="JetBrains Mono" text-anchor="end">${p}</text>`;
+  }
+
+  // x-axis log grid
+  for (let exp = xMin; exp <= xMax; exp++) {
+    for (let m = 1; m <= 9; m++) {
+      const val = m * Math.pow(10, exp);
+      const x = toX(val);
+      if (x < ml || x > ml + pw) continue;
+      const isMajor = m === 1;
+      html += `<line x1="${x}" y1="${mt}" x2="${x}" y2="${mt + ph}" stroke="rgba(255,255,255,${isMajor ? '.08' : '.03'})" stroke-width="${isMajor ? '.8' : '.4'}"/>`;
+      if (isMajor) {
+        let lbl = val >= 1 ? val.toFixed(0) : val >= 0.01 ? val.toString() : val.toExponential(0);
+        html += `<text x="${x}" y="${mt + ph + 12}" fill="#7a8fa8" font-size="7" font-family="JetBrains Mono" text-anchor="middle">${lbl}</text>`;
+      }
+    }
+  }
+
+  // soil boundary lines & zone labels
+  const bColors = ['#c09078', '#88b898', '#ddc56a', '#a69280'];
+  bounds.forEach((b, i) => {
+    const x = toX(b.size);
+    if (i < bounds.length - 1) {
+      html += `<line x1="${x}" y1="${mt}" x2="${x}" y2="${mt + ph}" stroke="${bColors[i + 1]}" stroke-width="1" stroke-dasharray="3,3" opacity=".5"/>`;
+    }
+    if (i === bounds.length - 1) {
+      const midXg = (toX(bounds[i - 1].size) + ml + pw) / 2;
+      html += `<text x="${midXg}" y="${mt + ph + 26}" fill="${bColors[i]}" font-size="8" font-family="Nunito" font-weight="700" text-anchor="middle">${b.label}</text>`;
+    } else {
+      const zoneStart = (i === 0) ? ml : toX(bounds[i - 1].size);
+      const midXz = (zoneStart + x) / 2;
+      html += `<text x="${midXz}" y="${mt + ph + 26}" fill="${bColors[i]}" font-size="8" font-family="Nunito" font-weight="700" text-anchor="middle">${b.label}</text>`;
+    }
+  });
+
+  // axis labels
+  html += `<text x="${ml + pw / 2}" y="${H - 2}" fill="#7a8fa8" font-size="9" font-family="Nunito" font-weight="700" text-anchor="middle">Particle Size (mm)</text>`;
+  html += `<text x="10" y="${mt + ph / 2}" fill="#7a8fa8" font-size="9" font-family="Nunito" font-weight="700" text-anchor="middle" transform="rotate(-90,10,${mt + ph / 2})">% Finer</text>`;
+
+  // compute single composite curve weighted by layer thickness
+  const totalH = selected.reduce((s, l) => s + l.H, 0);
+  const steps = 120;
+  let path = '';
+  let d10Val = null, d30Val = null, d60Val = null;
+  let prevPf = 0;
+
+  const compositePoints = [];
+  for (let i = 0; i <= steps; i++) {
+    const logD = xMin + (xMax - xMin) * i / steps;
+    const d = Math.pow(10, logD);
+    // weighted average % finer
+    let pf = 0;
+    selected.forEach(s => {
+      pf += (s.H / totalH) * pctFiner(d, s.grad.d50, s.grad.steep);
+    });
+    compositePoints.push({ d, pf });
+    const x = ml + i / steps * pw;
+    const y = toY(pf);
+    path += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+  }
+
+  // draw composite curve
+  html += `<path d="${path}" fill="none" stroke="#3dd6c8" stroke-width="2.5" stroke-linecap="round" opacity=".9"/>`;
+
+  // find D10, D30, D60 by interpolation
+  function findDxComposite(targetPct) {
+    for (let i = 1; i < compositePoints.length; i++) {
+      const prev = compositePoints[i - 1], curr = compositePoints[i];
+      if ((prev.pf <= targetPct && curr.pf >= targetPct) || (prev.pf >= targetPct && curr.pf <= targetPct)) {
+        if (Math.abs(curr.pf - prev.pf) < 0.001) continue;
+        const ratio = (targetPct - prev.pf) / (curr.pf - prev.pf);
+        const logD = Math.log10(prev.d) + ratio * (Math.log10(curr.d) - Math.log10(prev.d));
+        return Math.pow(10, logD);
+      }
+    }
+    return null;
+  }
+
+  const dxMarkers = [
+    { pct: 10, label: 'D₁₀', color: '#ffcf4a' },
+    { pct: 30, label: 'D₃₀', color: '#ff9f4a' },
+    { pct: 60, label: 'D₆₀', color: '#ff6154' }
+  ];
+
+  const dxValues = {};
+  dxMarkers.forEach(m => {
+    const dVal = findDxComposite(m.pct);
+    if (dVal && dVal >= 1e-4 && dVal <= 100) {
+      dxValues[m.pct] = dVal;
+      const xd = toX(dVal);
+      const yd = toY(m.pct);
+      // horizontal dashed line from y-axis
+      html += `<line x1="${ml}" y1="${yd}" x2="${xd}" y2="${yd}" stroke="${m.color}" stroke-width=".8" stroke-dasharray="3,2" opacity=".5"/>`;
+      // vertical dashed line to x-axis
+      html += `<line x1="${xd}" y1="${yd}" x2="${xd}" y2="${mt + ph}" stroke="${m.color}" stroke-width=".8" stroke-dasharray="3,2" opacity=".5"/>`;
+      // dot
+      html += `<circle cx="${xd}" cy="${yd}" r="4" fill="${m.color}" opacity=".9"/>`;
+      // label
+      html += `<text x="${xd + 6}" y="${yd - 5}" fill="${m.color}" font-size="8" font-family="JetBrains Mono" font-weight="600">${m.label}=${dVal >= 0.01 ? dVal.toPrecision(2) : dVal.toExponential(1)} mm</text>`;
+    }
+  });
+
+  // border
+  html += `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1" rx="2"/>`;
+
+  svg.innerHTML = html;
+
+  // legend: show Cu and Cc if D10, D30, D60 are available
+  let legendHtml = '<div class="grad-legend-item"><span class="grad-legend-dot" style="background:#3dd6c8"></span>Composite specimen</div>';
+  if (dxValues[10] && dxValues[60]) {
+    const Cu = (dxValues[60] / dxValues[10]).toPrecision(3);
+    legendHtml += `<div class="grad-legend-item">C<sub>u</sub> = D₆₀/D₁₀ = ${Cu}</div>`;
+    if (dxValues[30]) {
+      const Cc = ((dxValues[30] * dxValues[30]) / (dxValues[60] * dxValues[10])).toPrecision(3);
+      legendHtml += `<div class="grad-legend-item">C<sub>c</sub> = D₃₀²/(D₆₀·D₁₀) = ${Cc}</div>`;
+    }
+  }
+  legend.innerHTML = legendHtml;
+}
+
+// ══════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════
+document.getElementById('btnStart').onclick=()=>{
+  document.getElementById('splash').style.display='none';
+  document.getElementById('game').style.display='block';
+  startRound();
+};
+
+function startRound(){
+  picks=Array.from({length:nLayers},()=>({type:null,gi:null,H:2.0}));
+  document.getElementById('gradChart').style.display='none';
+  setPhase('phasePick');
+  updateLevel();
+  updateSteps(0);
+  renderPickers();
+  checkReady();
+}
+
+function setPhase(id){
+  document.querySelectorAll('.phase').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function updateLevel(){
+  document.querySelectorAll('.lvl-btn').forEach(b=>{
+    b.classList.toggle('sel',+b.dataset.n===nLayers);
+  });
+}
+// level button click handlers
+document.querySelectorAll('.lvl-btn').forEach(b=>{
+  b.onclick=()=>{
+    const n=+b.dataset.n;
+    if(n===nLayers)return;
+    nLayers=n;
+    updateLevel();
+    startRound();
+  };
+});
+function updateSteps(step){
+  // 0=pick, 1=FH, 2=CH
+  const bar=document.getElementById('stepsBar');
+  const labels=['Pick Soils','Falling Head (k_v)','Constant Head (k_h)'];
+  bar.innerHTML='';
+  for(let i=0;i<3;i++){
+    const col=document.createElement('div');
+    col.style.cssText='flex:1;display:flex;flex-direction:column;align-items:center;gap:2px';
+    const pill=document.createElement('div');
+    pill.className='step-pill'+(i<step?' done':i===step?' current':'');
+    const lbl=document.createElement('div');
+    lbl.className='step-label';lbl.textContent=labels[i];
+    col.appendChild(pill);col.appendChild(lbl);
+    bar.appendChild(col);
+  }
+}
+function updateHUD(){
+  document.getElementById('streak').textContent=streak;
+  document.getElementById('score').textContent=score;
+}
+
+// ══════════════════════════════════════
+//  PHASE 0: PICK SOILS
+// ══════════════════════════════════════
+function renderPickers(){
+  const c=document.getElementById('pickers');c.innerHTML='';
+  for(let i=0;i<nLayers;i++){
+    const d=document.createElement('div');d.className='layer-pick';
+    d.innerHTML=`<div class="lp-head"><span class="lp-num">${i+1}</span>Layer ${i+1}</div>
+      <div class="st-grid" data-l="${i}">${Object.entries(SOILS).map(([k,s])=>`<button class="st-btn" data-t="${k}" data-l="${i}"><span class="st-icon">${s.icon}</span><span class="st-name">${s.label}</span></button>`).join('')}</div>
+      <div class="grad-row" id="gr-${i}"></div>
+      <div class="thick-row" id="th-${i}">
+        <label>H =</label>
+        <input type="range" min="0.5" max="10" step="0.5" value="2.0" data-l="${i}" class="thick-slider">
+        <span class="thick-val" id="thval-${i}">2.0 m</span>
+      </div>`;
+    c.appendChild(d);
+  }
+  document.querySelectorAll('.st-btn').forEach(b=>b.onclick=()=>{
+    const l=+b.dataset.l,t=b.dataset.t;
+    picks[l]={type:t,gi:null,H:picks[l].H||2.0};
+    b.closest('.st-grid').querySelectorAll('.st-btn').forEach(x=>x.classList.toggle('sel',x.dataset.t===t));
+    const gr=document.getElementById('gr-'+l);
+    gr.innerHTML=SOILS[t].gradations.map((g,gi)=>`<button class="g-btn" data-l="${l}" data-gi="${gi}"><span class="g-name">${g.short}</span><span class="g-full">${g.name}</span><span class="g-range">k: ${fmt(g.kMin)}–${fmt(g.kMax)} cm/s</span></button>`).join('');
+    gr.classList.add('vis');
+    gr.querySelectorAll('.g-btn').forEach(gb=>gb.onclick=()=>{
+      picks[+gb.dataset.l].gi=+gb.dataset.gi;
+      gb.parentElement.querySelectorAll('.g-btn').forEach((x,xi)=>x.classList.toggle('sel',xi===+gb.dataset.gi));
+      // show thickness slider once gradation is picked
+      document.getElementById('th-'+gb.dataset.l).classList.add('vis');
+      checkReady();
+      drawGradChart();
+    });
+    checkReady();
+    drawGradChart();
+  });
+  // thickness slider listeners
+  document.querySelectorAll('.thick-slider').forEach(sl=>{
+    sl.oninput=()=>{
+      const l=+sl.dataset.l;
+      const v=parseFloat(sl.value);
+      picks[l].H=v;
+      document.getElementById('thval-'+l).textContent=v.toFixed(1)+' m';
+      drawGradChart();
+    };
+  });
+}
+function checkReady(){
+  document.getElementById('btnConfirm').classList.toggle('ready',picks.every(p=>p.type&&p.gi!==null));
+}
+document.getElementById('btnConfirm').onclick=()=>{
+  if(!picks.every(p=>p.type&&p.gi!==null))return;
+  generateProfile();
+};
+
+// ══════════════════════════════════════
+//  GENERATE PROFILE
+// ══════════════════════════════════════
+function generateProfile(){
+  const gw=9.81; // γ_w in kN/m³
+  // generate k and e once per unique soil type+gradation
+  const propCache={};
+  layers=picks.map(p=>{
+    const s=SOILS[p.type],g=s.gradations[p.gi];
+    const key=p.type+'-'+p.gi;
+    if(!propCache[key]){
+      propCache[key]={
+        k:logRand(g.kMin,g.kMax),
+        e:parseFloat(rand(g.eMin,g.eMax).toFixed(2)),
+        Gs:g.Gs
+      };
+    }
+    const {k,e,Gs}=propCache[key];
+    const H=p.H;
+    const yd=parseFloat((Gs*gw/(1+e)).toFixed(2));
+    return{name:g.name,short:g.short,cls:p.type,k,H,Gs,e,yd};
+  });
+  const totalH=layers.reduce((s,l)=>s+l.H,0);
+  kvCorrect=totalH/layers.reduce((s,l)=>s+l.H/l.k,0);
+  khCorrect=layers.reduce((s,l)=>s+l.k*l.H,0)/totalH;
+  // composite dry unit weight (weighted by thickness)
+  compositeYd=layers.reduce((s,l)=>s+l.yd*l.H,0)/totalH;
+  setupFH();
+}
+
+// ══════════════════════════════════════
+//  PHASE 1: FALLING HEAD TEST → kv
+// ══════════════════════════════════════
+function setupFH(){
+  setPhase('phaseFH');updateSteps(1);
+  renderStack('stackFH');
+
+  // generate test parameters
+  const D=parseFloat(rand(7,12).toFixed(1));    // sample diameter cm
+  const d_pipe=parseFloat(rand(0.5,2.0).toFixed(2)); // standpipe diameter cm
+  const L_cm=layers.reduce((s,l)=>s+l.H*100,0); // total length in cm (H in m → cm)
+  // but that makes L huge, let's say layers H are in meters for field, but test sample is scaled
+  // let's use sample length = sum of H in cm directly (pretend H is cm)
+  const L=parseFloat(layers.reduce((s,l)=>s+l.H,0).toFixed(1)); // cm
+  const A=Math.PI/4*D*D;
+  const a=Math.PI/4*d_pipe*d_pipe;
+  const h1=parseFloat(rand(80,120).toFixed(1)); // cm
+
+  // k_v = (aL)/(At) ln(h1/h2)  →  t = (aL)/(Akv) ln(h1/h2)
+  // pick a reasonable time
+  const h2=parseFloat(rand(20,h1*0.5).toFixed(1));
+  const t_sec=(a*L)/(A*kvCorrect)*Math.log(h1/h2);
+  // display time in suitable unit
+  let tDisp,tUnit;
+  if(t_sec<120){tDisp=parseFloat(t_sec.toFixed(1));tUnit='sec';}
+  else if(t_sec<7200){tDisp=parseFloat((t_sec/60).toFixed(2));tUnit='min';}
+  else{tDisp=parseFloat((t_sec/3600).toFixed(3));tUnit='hr';}
+
+  fhData={D,d:d_pipe,L,A,a,h1,h2,t_sec,tDisp,tUnit};
+
+  // data table
+  document.getElementById('dataFH').innerHTML=`
+    <tr><th>Parameter</th><th>Symbol</th><th>Value</th></tr>
+    <tr><td>Standpipe diameter</td><td>d</td><td>${d_pipe} cm</td></tr>
+    <tr><td>Sample diameter</td><td>D</td><td>${D} cm</td></tr>
+    <tr><td>Sample length</td><td>L</td><td>${L} cm</td></tr>
+    <tr><td>Initial head</td><td>h₁</td><td>${h1} cm</td></tr>
+    <tr><td>Final head</td><td>h₂</td><td>${h2} cm</td></tr>
+    <tr><td>Elapsed time</td><td>t</td><td>${tDisp} ${tUnit}</td></tr>`;
+
+  drawFH();
+  // reset input
+  document.getElementById('inKv').value='';
+  document.getElementById('inKv').className='';
+  document.getElementById('brFH1').style.display='flex';
+  document.getElementById('brFH2').style.display='none';
+  document.getElementById('fbFH').className='feedback';
+}
+
+function drawFH(){
+  const svg=document.getElementById('svgFH');
+  const {D,d,h1,h2,L}=fhData;
+  // schematic falling head test
+  const W=360,H=300;
+  // sample chamber
+  const sx=120,sy=100,sw=140,sh=120;
+  // standpipe
+  const pw=12,px=sx+sw/2-pw/2;
+  // scale heads for drawing
+  const maxH=Math.max(h1,150);
+  const h1y=sy-h1/maxH*80;
+  const h2y=sy-h2/maxH*80;
+
+  svg.innerHTML=`
+    <!-- background -->
+    <rect width="${W}" height="${H}" fill="none"/>
+
+    <!-- sample chamber -->
+    <rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="4"
+      fill="none" stroke="#5a7a9a" stroke-width="2.5"/>
+    <!-- soil fill with layers -->
+    ${renderSoilLayersSVG(sx+2,sy+2,sw-4,sh-4)}
+
+    <!-- standpipe -->
+    <rect x="${px}" y="${h1y-10}" width="${pw}" height="${sy-h1y+10}" rx="2"
+      fill="none" stroke="#5a7a9a" stroke-width="1.5"/>
+    <!-- water in standpipe at h1 -->
+    <rect x="${px+1}" y="${h1y}" width="${pw-2}" height="${sy-h1y}"
+      fill="rgba(74,158,221,.4)" rx="1">
+      <animate attributeName="height" from="${sy-h1y}" to="${sy-h2y}" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="y" from="${h1y}" to="${h2y}" dur="3s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- h1 marker -->
+    <line x1="${px+pw+8}" y1="${h1y}" x2="${px+pw+35}" y2="${h1y}" stroke="${'#ffcf4a'}" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <text x="${px+pw+38}" y="${h1y+4}" fill="#ffcf4a" font-size="11" font-family="JetBrains Mono">h₁=${fhData.h1}</text>
+
+    <!-- h2 marker -->
+    <line x1="${px+pw+8}" y1="${h2y}" x2="${px+pw+35}" y2="${h2y}" stroke="${'#ff6154'}" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <text x="${px+pw+38}" y="${h2y+4}" fill="#ff6154" font-size="11" font-family="JetBrains Mono">h₂=${fhData.h2}</text>
+
+    <!-- datum line at sample base -->
+    <line x1="${sx-15}" y1="${sy+sh}" x2="${sx+sw+15}" y2="${sy+sh}" stroke="#7a8fa8" stroke-width="1" stroke-dasharray="3,3"/>
+    <text x="${sx+sw+18}" y="${sy+sh+4}" fill="#7a8fa8" font-size="9" font-family="JetBrains Mono">datum</text>
+
+    <!-- dimension arrows -->
+    <!-- D -->
+    <line x1="${sx}" y1="${sy+sh+18}" x2="${sx+sw}" y2="${sy+sh+18}" stroke="#7a8fa8" stroke-width="1"/>
+    <text x="${sx+sw/2-8}" y="${sy+sh+32}" fill="#7a8fa8" font-size="10" font-family="JetBrains Mono">D=${fhData.D}</text>
+
+    <!-- L -->
+    <line x1="${sx-18}" y1="${sy}" x2="${sx-18}" y2="${sy+sh}" stroke="#7a8fa8" stroke-width="1"/>
+    <text x="${sx-50}" y="${sy+sh/2+4}" fill="#7a8fa8" font-size="10" font-family="JetBrains Mono">L=${fhData.L}</text>
+
+    <!-- pipe label -->
+    <text x="${px-30}" y="${h1y+10}" fill="#5a7a9a" font-size="9" font-family="JetBrains Mono">d=${fhData.d}</text>
+
+    <!-- flow arrow -->
+    <line x1="${sx+sw/2}" y1="${sy-6}" x2="${sx+sw/2}" y2="${sy+4}" stroke="#3dd6c8" stroke-width="2" marker-end="url(#arrowT)"/>
+    <text x="${sx+sw/2+10}" y="${sy-2}" fill="#3dd6c8" font-size="9" font-family="JetBrains Mono">flow</text>
+
+    <!-- outflow -->
+    <line x1="${sx+sw+4}" y1="${sy+sh-10}" x2="${sx+sw+25}" y2="${sy+sh+5}" stroke="#4a9edd" stroke-width="2" marker-end="url(#arrowB)"/>
+
+    <defs>
+      <marker id="arrowT" markerWidth="8" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6Z" fill="#3dd6c8"/></marker>
+      <marker id="arrowB" markerWidth="8" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6Z" fill="#4a9edd"/></marker>
+    </defs>
+  `;
+}
+
+function renderSoilLayersSVG(x,y,w,h){
+  const totalH=layers.reduce((s,l)=>s+l.H,0);
+  let html='',cy=y;
+  const colors={gravel:['#8d7b6a','#a69280'],sand:['#c4a84e','#ddc56a'],silt:['#6a9a7a','#88b898'],clay:['#b06848','#cc8868']};
+  const patterns={
+    gravel:`<pattern id="pGr" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.5" fill="rgba(0,0,0,.15)"/><circle cx="10" cy="9" r="2" fill="rgba(0,0,0,.1)"/></pattern>`,
+    sand:`<pattern id="pSa" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".7" fill="rgba(0,0,0,.12)"/></pattern>`,
+    silt:`<pattern id="pSi" width="10" height="6" patternUnits="userSpaceOnUse"><line x1="0" y1="3" x2="10" y2="3" stroke="rgba(0,0,0,.1)" stroke-width=".6"/></pattern>`,
+    clay:`<pattern id="pCl" width="14" height="8" patternUnits="userSpaceOnUse"><path d="M0 4Q3.5 0 7 4Q10.5 8 14 4" stroke="rgba(0,0,0,.12)" stroke-width=".6" fill="none"/></pattern>`
+  };
+  // add all patterns in defs
+  let defs=Object.values(patterns).join('');
+  const patId={gravel:'pGr',sand:'pSa',silt:'pSi',clay:'pCl'};
+
+  layers.forEach((l,i)=>{
+    const lh=l.H/totalH*h;
+    const c=colors[l.cls]||colors.sand;
+    html+=`<rect x="${x}" y="${cy}" width="${w}" height="${lh}" fill="${c[0]}"/>`;
+    html+=`<rect x="${x}" y="${cy}" width="${w}" height="${lh}" fill="url(#${patId[l.cls]})" opacity=".8"/>`;
+    // label
+    html+=`<text x="${x+4}" y="${cy+lh/2+4}" fill="rgba(0,0,0,.6)" font-size="8" font-family="JetBrains Mono">${l.short}</text>`;
+    cy+=lh;
+  });
+  return `<defs>${defs}</defs>`+html;
+}
+
+function renderStack(id){
+  const c=document.getElementById(id);c.innerHTML='';
+  // remove any previous summary
+  const oldSum=c.parentElement.querySelector('.yd-summary');
+  if(oldSum)oldSum.remove();
+  const totalH=layers.reduce((s,l)=>s+l.H,0);
+  layers.forEach(l=>{
+    const pct=l.H/totalH;
+    const d=document.createElement('div');
+    d.className='soil-layer '+l.cls;
+    d.style.minHeight=Math.max(44,Math.round(pct*160))+'px';
+    d.innerHTML=`
+      <div class="sl-info">
+        <span class="sl-name">${l.name}</span>
+        <span class="sl-k">k = ${fmt(l.k)} cm/s</span>
+        <span class="sl-k">G<sub>s</sub>=${l.Gs}  e=${l.e}  γ<sub>d</sub>=${l.yd} kN/m³</span>
+      </div>
+      <span class="sl-h">H = ${l.H} m</span>`;
+    c.appendChild(d);
+  });
+  // composite dry unit weight summary
+  const summary=document.createElement('div');
+  summary.className='yd-summary';
+  summary.innerHTML=`Composite γ<sub>d</sub> = Σ(γ<sub>d,i</sub>·H<sub>i</sub>) / Σ(H<sub>i</sub>) = <strong>${compositeYd.toFixed(2)} kN/m³</strong>`;
+  c.parentElement.appendChild(summary);
+}
+
+// check falling head
+function checkFH(){
+  const inp=document.getElementById('inKv');
+  const uv=parseVal(inp.value);
+  if(uv===null){inp.classList.add('bad');return;}
+  showFeedback('fbFH',uv,kvCorrect,buildSolFH(),'brFH1','brFH2',inp,'kv');
+}
+function skipFH(){
+  document.getElementById('inKv').value=fmt(kvCorrect);
+  showFeedback('fbFH',null,kvCorrect,buildSolFH(),'brFH1','brFH2',document.getElementById('inKv'),'kv',true);
+}
+function buildSolFH(){
+  const {a,A,L,h1,h2,t_sec,tDisp,tUnit}=fhData;
+  // convert time to seconds for calculation display
+  let tCalc=t_sec,tLabel='s';
+  if(fhData.tUnit==='min'){tCalc=tDisp*60;tLabel=`${tDisp} min × 60 = ${fmtN(tCalc,1)} s`;}
+  else if(fhData.tUnit==='hr'){tCalc=tDisp*3600;tLabel=`${tDisp} hr × 3600 = ${fmtN(tCalc,1)} s`;}
+  else{tLabel=`${tDisp} s`;}
+
+  let s=`── Falling Head Test ──\n`;
+  s+=`a = π/4 × d² = π/4 × ${fhData.d}² = ${fmt(a)} cm²\n`;
+  s+=`A = π/4 × D² = π/4 × ${fhData.D}² = ${fmt(A)} cm²\n`;
+  s+=`L = ${L} cm\n`;
+  if(fhData.tUnit!=='sec')s+=`t = ${tLabel}\n`;
+  else s+=`t = ${tDisp} s\n`;
+  s+=`ln(h₁/h₂) = ln(${h1}/${h2}) = ${fmtN(Math.log(h1/h2),4)}\n\n`;
+  s+=`k_v = (a·L)/(A·t) · ln(h₁/h₂)\n`;
+  s+=`    = (${fmt(a)} × ${L}) / (${fmt(A)} × ${fmtN(t_sec,1)}) × ${fmtN(Math.log(h1/h2),4)}\n`;
+  s+=`    = ${fmt(kvCorrect)} cm/s`;
+  return s;
+}
+
+function goToCH(){
+  setPhase('phaseCH');updateSteps(2);
+  setupCH();
+}
+
+// ══════════════════════════════════════
+//  PHASE 2: CONSTANT HEAD TEST → kh
+// ══════════════════════════════════════
+function setupCH(){
+  renderStack('stackCH');
+
+  // generate test parameters
+  const D=parseFloat(rand(7,12).toFixed(1)); // sample diameter cm
+  const L=parseFloat(layers.reduce((s,l)=>s+l.H,0).toFixed(1)); // sample length cm
+  const A=Math.PI/4*D*D;
+  const dh=parseFloat(rand(30,80).toFixed(1)); // constant head difference cm
+  // pick a reasonable time
+  const t_sec=parseFloat(rand(30,600).toFixed(0));
+  // Q = kh * A * dh * t / L
+  const Q=khCorrect*A*dh*t_sec/L;
+
+  let tDisp,tUnit;
+  if(t_sec<120){tDisp=parseFloat(t_sec.toFixed(0));tUnit='sec';}
+  else{tDisp=parseFloat((t_sec/60).toFixed(2));tUnit='min';}
+
+  // Q display
+  let qDisp,qUnit;
+  if(Q>=1){qDisp=parseFloat(Q.toFixed(2));qUnit='cm³';}
+  else{qDisp=parseFloat(Q.toFixed(4));qUnit='cm³';}
+
+  chData={D,L,A,dh,t_sec,tDisp,tUnit,Q,qDisp,qUnit};
+
+  document.getElementById('dataCH').innerHTML=`
+    <tr><th>Parameter</th><th>Symbol</th><th>Value</th></tr>
+    <tr><td>Sample diameter</td><td>D</td><td>${D} cm</td></tr>
+    <tr><td>Sample length</td><td>L</td><td>${L} cm</td></tr>
+    <tr><td>Head difference</td><td>Δh</td><td>${dh} cm</td></tr>
+    <tr><td>Elapsed time</td><td>t</td><td>${tDisp} ${tUnit}</td></tr>
+    <tr><td>Volume collected</td><td>Q</td><td>${qDisp} ${qUnit}</td></tr>`;
+
+  drawCH();
+  document.getElementById('inKh').value='';
+  document.getElementById('inKh').className='';
+  document.getElementById('brCH1').style.display='flex';
+  document.getElementById('brCH2').style.display='none';
+  document.getElementById('fbCH').className='feedback';
+}
+
+function drawCH(){
+  const svg=document.getElementById('svgCH');
+  const {D,L,dh}=chData;
+  const W=360,Hh=280;
+  // sample chamber horizontal
+  const sx=90,sy=80,sw=160,sh=90;
+
+  svg.innerHTML=`
+    <rect width="${W}" height="${Hh}" fill="none"/>
+
+    <!-- inlet reservoir -->
+    <rect x="20" y="40" width="50" height="160" rx="4" fill="rgba(74,158,221,.12)" stroke="#5a7a9a" stroke-width="2"/>
+    <!-- water level in inlet -->
+    <rect x="22" y="50" width="46" height="140" rx="2" fill="rgba(74,158,221,.3)"/>
+    <text x="25" y="215" fill="#7a8fa8" font-size="9" font-family="JetBrains Mono">inlet</text>
+
+    <!-- outlet reservoir -->
+    <rect x="280" y="100" width="50" height="100" rx="4" fill="rgba(74,158,221,.08)" stroke="#5a7a9a" stroke-width="2"/>
+    <rect x="282" y="140" width="46" height="50" rx="2" fill="rgba(74,158,221,.2)"/>
+    <text x="283" y="215" fill="#7a8fa8" font-size="9" font-family="JetBrains Mono">outlet</text>
+
+    <!-- Δh arrow -->
+    <line x1="76" y1="50" x2="76" y2="140" stroke="#ffcf4a" stroke-width="1.5"/>
+    <line x1="72" y1="50" x2="80" y2="50" stroke="#ffcf4a" stroke-width="1.5"/>
+    <line x1="72" y1="140" x2="80" y2="140" stroke="#ffcf4a" stroke-width="1.5"/>
+    <text x="60" y="98" fill="#ffcf4a" font-size="10" font-family="JetBrains Mono" transform="rotate(-90,60,98)">Δh=${chData.dh}</text>
+
+    <!-- sample chamber -->
+    <rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="4"
+      fill="none" stroke="#5a7a9a" stroke-width="2.5"/>
+    ${renderSoilLayersSVGHoriz(sx+2,sy+2,sw-4,sh-4)}
+
+    <!-- connecting pipes -->
+    <line x1="70" y1="${sy+sh/2}" x2="${sx}" y2="${sy+sh/2}" stroke="#5a7a9a" stroke-width="3"/>
+    <line x1="${sx+sw}" y1="${sy+sh/2}" x2="280" y2="${sy+sh/2}" stroke="#5a7a9a" stroke-width="3"/>
+
+    <!-- flow arrows -->
+    <line x1="${sx+30}" y1="${sy+sh/2}" x2="${sx+60}" y2="${sy+sh/2}" stroke="#3dd6c8" stroke-width="2" marker-end="url(#arrowR)"/>
+    <text x="${sx+sw/2-8}" y="${sy-6}" fill="#3dd6c8" font-size="9" font-family="JetBrains Mono">flow →</text>
+
+    <!-- drip animation at outlet -->
+    <circle cx="305" cy="135" r="3" fill="rgba(74,158,221,.6)">
+      <animate attributeName="cy" values="135;185" dur="1.5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="1;0" dur="1.5s" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- beaker at outlet -->
+    <text x="290" y="250" fill="#7a8fa8" font-size="9" font-family="JetBrains Mono">Q=${chData.qDisp}</text>
+
+    <!-- dimension labels -->
+    <line x1="${sx}" y1="${sy+sh+16}" x2="${sx+sw}" y2="${sy+sh+16}" stroke="#7a8fa8" stroke-width="1"/>
+    <text x="${sx+sw/2-8}" y="${sy+sh+30}" fill="#7a8fa8" font-size="10" font-family="JetBrains Mono">L=${chData.L}</text>
+
+    <line x1="${sx-14}" y1="${sy}" x2="${sx-14}" y2="${sy+sh}" stroke="#7a8fa8" stroke-width="1"/>
+    <text x="${sx-46}" y="${sy+sh/2+4}" fill="#7a8fa8" font-size="10" font-family="JetBrains Mono">D=${chData.D}</text>
+
+    <defs>
+      <marker id="arrowR" markerWidth="8" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6Z" fill="#3dd6c8"/></marker>
+    </defs>
+  `;
+}
+
+function renderSoilLayersSVGHoriz(x,y,w,h){
+  // for horizontal flow, layers are stacked vertically but flow is horizontal
+  const totalH=layers.reduce((s,l)=>s+l.H,0);
+  let html='',cy=y;
+  const colors={gravel:['#8d7b6a','#a69280'],sand:['#c4a84e','#ddc56a'],silt:['#6a9a7a','#88b898'],clay:['#b06848','#cc8868']};
+  const patterns={
+    gravel:`<pattern id="pGr2" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.5" fill="rgba(0,0,0,.15)"/><circle cx="10" cy="9" r="2" fill="rgba(0,0,0,.1)"/></pattern>`,
+    sand:`<pattern id="pSa2" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".7" fill="rgba(0,0,0,.12)"/></pattern>`,
+    silt:`<pattern id="pSi2" width="10" height="6" patternUnits="userSpaceOnUse"><line x1="0" y1="3" x2="10" y2="3" stroke="rgba(0,0,0,.1)" stroke-width=".6"/></pattern>`,
+    clay:`<pattern id="pCl2" width="14" height="8" patternUnits="userSpaceOnUse"><path d="M0 4Q3.5 0 7 4Q10.5 8 14 4" stroke="rgba(0,0,0,.12)" stroke-width=".6" fill="none"/></pattern>`
+  };
+  let defs=Object.values(patterns).join('');
+  const patId={gravel:'pGr2',sand:'pSa2',silt:'pSi2',clay:'pCl2'};
+
+  layers.forEach(l=>{
+    const lh=l.H/totalH*h;
+    const c=colors[l.cls];
+    html+=`<rect x="${x}" y="${cy}" width="${w}" height="${lh}" fill="${c[0]}"/>`;
+    html+=`<rect x="${x}" y="${cy}" width="${w}" height="${lh}" fill="url(#${patId[l.cls]})" opacity=".8"/>`;
+    html+=`<text x="${x+w-4}" y="${cy+lh/2+3}" fill="rgba(0,0,0,.5)" font-size="7" font-family="JetBrains Mono" text-anchor="end">${l.short}</text>`;
+    cy+=lh;
+  });
+  return `<defs>${defs}</defs>`+html;
+}
+
+function checkCH(){
+  const inp=document.getElementById('inKh');
+  const uh=parseVal(inp.value);
+  if(uh===null){inp.classList.add('bad');return;}
+  showFeedback('fbCH',uh,khCorrect,buildSolCH(),'brCH1','brCH2',inp,'kh');
+}
+function skipCH(){
+  document.getElementById('inKh').value=fmt(khCorrect);
+  showFeedback('fbCH',null,khCorrect,buildSolCH(),'brCH1','brCH2',document.getElementById('inKh'),'kh',true);
+}
+function buildSolCH(){
+  const {A,L,dh,t_sec,tDisp,tUnit,Q,qDisp,qUnit,D}=chData;
+  let tCalc=t_sec;
+  let tLabel=`${tDisp} s`;
+  if(tUnit==='min'){tCalc=tDisp*60;tLabel=`${tDisp} min × 60 = ${fmtN(tCalc,1)} s`;}
+
+  let s=`── Constant Head Test ──\n`;
+  s+=`A = π/4 × D² = π/4 × ${D}² = ${fmt(A)} cm²\n`;
+  s+=`L = ${L} cm, Δh = ${dh} cm\n`;
+  if(tUnit!=='sec')s+=`t = ${tLabel}\n`;else s+=`t = ${tDisp} s\n`;
+  s+=`Q = ${qDisp} ${qUnit}\n\n`;
+  s+=`k_h = (Q·L) / (A·Δh·t)\n`;
+  s+=`    = (${qDisp} × ${L}) / (${fmt(A)} × ${dh} × ${fmtN(t_sec,1)})\n`;
+  s+=`    = ${fmt(khCorrect)} cm/s\n\n`;
+  s+=`── Verification with layer data ──\n`;
+  s+=`k_h = Σ(kᵢ·Hᵢ)/Σ(Hᵢ)\n`;
+  const totalH=layers.reduce((ss,l)=>ss+l.H,0);
+  s+=`    = [${layers.map(l=>`${fmt(l.k)}×${l.H}`).join(' + ')}] / ${fmtN(totalH,1)}\n`;
+  s+=`    = ${fmt(khCorrect)} cm/s\n\n`;
+  s+=`k_v = Σ(Hᵢ)/Σ(Hᵢ/kᵢ)\n`;
+  s+=`    = ${fmtN(totalH,1)} / [${layers.map(l=>`${l.H}/${fmt(l.k)}`).join(' + ')}]\n`;
+  s+=`    = ${fmt(kvCorrect)} cm/s`;
+  return s;
+}
+
+// ══════════════════════════════════════
+//  SHARED FEEDBACK
+// ══════════════════════════════════════
+function showFeedback(fbId,userVal,correct,solText,btnRow1,btnRow2,inp,label,skipped=false){
+  const fb=document.getElementById(fbId);
+  document.getElementById(btnRow1).style.display='none';
+  document.getElementById(btnRow2).style.display='flex';
+
+  if(skipped){
+    fb.className='feedback show fb-no';
+    fb.innerHTML=`<div class="fb-head">⏭️ Skipped</div><div class="fb-body">The correct ${label} is shown above.</div><div class="solution">${solText}</div>`;
+    inp.classList.add('bad');
+    streak=0;
+  } else if(isClose(userVal,correct)){
+    fb.className='feedback show fb-ok';
+    fb.innerHTML=`<div class="fb-head">✅ Correct!</div><div class="fb-body">${label} = ${fmt(correct)} cm/s — great job!</div><div class="solution">${solText}</div>`;
+    inp.classList.add('ok');
+    score+=10;streak++;
+  } else {
+    fb.className='feedback show fb-no';
+    const ratio=userVal/correct;
+    let hint='';
+    if(ratio>10)hint='Your answer is too large — check your unit conversions.';
+    else if(ratio<0.1)hint='Your answer is too small — check your unit conversions.';
+    else hint='Close, but outside the 10% tolerance. Check your arithmetic.';
+    fb.innerHTML=`<div class="fb-head">❌ Not quite</div><div class="fb-body">${hint}<br>Your answer: ${fmt(userVal)}, Correct: ${fmt(correct)} cm/s</div><div class="solution">${solText}</div>`;
+    inp.classList.add('bad');
+    streak=0;
+  }
+  updateHUD();
+  // scroll feedback into view
+  fb.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function nextRound(){
+  startRound();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
